@@ -10,7 +10,7 @@ export default function Layout({ profile, route, menuOpen, onMenu, onNavigate, o
   return <div className={`app-shell${menuOpen ? ' menu-open' : ''}`}>
     <aside className="sidebar">
       <button className="sidebar-close" type="button" onClick={() => onMenu(false)} aria-label="Fechar menu">×</button>
-      <button className="sidebar-brand" type="button" onClick={() => onNavigate('dashboard')}>SmartPlan</button>
+      <button className="sidebar-brand" type="button" onClick={() => onNavigate('dashboard')} aria-label="SmartPlan, início"><Icon name="calendar" /><span>SmartPlan</span></button>
       <nav className="nav-list" aria-label="Navegação principal">
         {navigation.map(([name, iconName]) => <button key={name} type="button" className={route === name ? 'active' : ''} onClick={() => onNavigate(name)}>
           <Icon name={iconName} /><span>{routeTitles[name]}</span>

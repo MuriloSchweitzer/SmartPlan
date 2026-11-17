@@ -5,7 +5,7 @@ import { formatDate, formatMinutes, priority, priorityLabel } from '../lib/forma
 const statusLabel = { pending: 'Pendente', ongoing: 'Em andamento', completed: 'Concluída', cancelled: 'Cancelada' };
 
 export default function Tasks({ profile, editorTask, onNewTask, onCloseEditor, onEdit, onSave, onComplete, onCancel, onDelete }) {
-  if (editorTask !== undefined) return <TaskEditor key={editorTask?.id || 'new'} task={editorTask} categories={profile.categories} onClose={onCloseEditor} onSave={onSave} onComplete={onComplete} onCancel={onCancel} />;
+  if (editorTask !== undefined) return <TaskEditor key={editorTask?.id || 'new'} task={editorTask} categories={profile.categories} onClose={onCloseEditor} onSave={onSave} onComplete={onComplete} onCancel={onCancel} onDelete={onDelete} />;
   const categoryFor = (task) => profile.categories.find((category) => category.id === task.categoryId)?.name || 'Sem categoria';
   const tasks = [...profile.tasks].sort((first, second) => new Date(first.deadline) - new Date(second.deadline));
   return <div className="tasks-page">

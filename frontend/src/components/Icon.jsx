@@ -15,6 +15,11 @@ const paths = {
   edit: <path d="m4 16-.5 4.5L8 20l11-11-4-4zM13.5 6.5l4 4" />,
   arrow: <path d="M5 12h14M14 7l5 5-5 5" />,
   logout: <path d="M10 5H5v14h5M13 8l4 4-4 4M17 12H9" />,
+  category: <><path d="M3 12V4h8l10 10-7 7z" /><circle cx="7.5" cy="8" r="1" /></>,
+  alert: <><path d="M12 3 2 21h20z" /><path d="M12 9v5M12 18h.01" /></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" /></>,
+  target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  save: <><path d="M4 3h14l3 3v15H3V3zM7 3v7h10V3M7 21v-7h10v7" /></>,
 };
 
 export default function Icon({ name }) {

@@ -3,6 +3,7 @@ import AuthScreen from './components/AuthScreen.jsx';
 import Layout from './components/Layout.jsx';
 import { Toasts } from './components/PageParts.jsx';
 import { addDays, startOfWeek } from './lib/format.js';
+import { previewMutation, previewProfile } from './lib/preview.js';
 import { routeTitles } from './lib/routes.js';
 import Agenda from './pages/Agenda.jsx';
 import Availability from './pages/Availability.jsx';
@@ -14,11 +15,12 @@ import Tasks from './pages/Tasks.jsx';
 import { api, clearToken, getToken, setToken } from './services/api.js';
 
 const validRoute = (value) => routeTitles[value] ? value : 'dashboard';
+const preview = import.meta.env.DEV && new URLSearchParams(location.search).has('preview');
 
 export default function App() {
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(() => preview ? structuredClone(previewProfile) : null);
   const [route, setRoute] = useState(() => validRoute(location.hash.slice(1)));
-  const [loading, setLoading] = useState(Boolean(getToken()));
+  const [loading, setLoading] = useState(!preview && Boolean(getToken()));
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [taskEditor, setTaskEditor] = useState(undefined);
@@ -34,6 +36,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     async function boot() {
+      if (preview) return;
       if (!getToken()) return setLoading(false);
       try {
         const data = await api('/profile');
@@ -78,7 +81,7 @@ export default function App() {
   async function mutate(path, options, successMessage) {
     setBusy(true);
     try {
-      const data = await api(path, options);
+      const data = preview ? previewMutation(profile, path, options) : await api(path, options);
       if (data.profile) setProfile(data.profile);
       if (successMessage) toast(successMessage);
       return data;
@@ -113,8 +116,8 @@ export default function App() {
   const pageProps = { profile, onNavigate: navigate, onNewTask: openTask };
   const pages = {
     dashboard: <Dashboard {...pageProps} />,
-    tasks: <Tasks {...pageProps} editorTask={taskEditor} onCloseEditor={() => setTaskEditor(undefined)} onEdit={openTask} onSave={saveTask} onComplete={(task) => mutate(`/profile/tasks/${task.id}/complete`, { method: 'POST' }, 'Tarefa concluída.')} onCancel={(task) => mutate(`/profile/tasks/${task.id}/cancel`, { method: 'POST' }, 'Tarefa cancelada.')} onDelete={(task) => { if (confirm(`Excluir permanentemente "${task.title}" e todo o histórico relacionado?`)) mutate(`/profile/tasks/${task.id}`, { method: 'DELETE' }, 'Tarefa excluída.'); }} />,
-    agenda: <Agenda profile={profile} week={week} onWeek={(direction) => setWeek((value) => addDays(value, direction * 7))} onSelectWeek={(value) => setWeek(startOfWeek(value))} onMove={(block, start) => mutate(`/profile/agenda/${block.id}/move`, { method: 'PUT', body: JSON.stringify({ start: start.toISOString() }) }, 'Bloco reagendado manualmente.')} onRecalculate={async () => { const data = await mutate('/profile/agenda/recalculate', { method: 'POST', body: JSON.stringify({ weekStart: week.toISOString() }) }); toast(data.unallocatedCount ? `Agenda recalculada. ${data.unallocatedCount} tarefa(s) ficaram sem espaço.` : 'Agenda recalculada.'); }} />,
+    tasks: <Tasks {...pageProps} editorTask={taskEditor} onCloseEditor={() => setTaskEditor(undefined)} onEdit={openTask} onSave={saveTask} onComplete={(task) => mutate(`/profile/tasks/${task.id}/complete`, { method: 'POST' }, 'Tarefa concluída.')} onCancel={(task) => mutate(`/profile/tasks/${task.id}/cancel`, { method: 'POST' }, 'Tarefa cancelada.')} onDelete={async (task) => { if (!confirm(`Excluir permanentemente "${task.title}" e todo o histórico relacionado?`)) return false; await mutate(`/profile/tasks/${task.id}`, { method: 'DELETE' }, 'Tarefa excluída.'); setTaskEditor(undefined); return true; }} />,
+    agenda: <Agenda profile={profile} week={week} onWeek={(direction) => setWeek((value) => addDays(value, direction * 7))} onSelectWeek={(value) => setWeek(startOfWeek(value))} onEditTask={openTask} onMove={(block, start) => mutate(`/profile/agenda/${block.id}/move`, { method: 'PUT', body: JSON.stringify({ start: start.toISOString() }) }, 'Bloco reagendado manualmente.')} onRecalculate={async () => { const data = await mutate('/profile/agenda/recalculate', { method: 'POST', body: JSON.stringify({ weekStart: week.toISOString() }) }); toast(data.unallocatedCount ? `Agenda recalculada. ${data.unallocatedCount} tarefa(s) ficaram sem espaço.` : 'Agenda recalculada.'); }} />,
     availability: <Availability profile={profile} onAdd={(value) => mutate('/profile/availability', { method: 'POST', body: JSON.stringify(value) }, 'Disponibilidade salva.')} onDelete={(item) => mutate(`/profile/availability/${item.id}`, { method: 'DELETE' }, 'Disponibilidade removida.')} />,
     priorities: <Priorities profile={profile} />,
     history: <History profile={profile} onAdd={(value) => mutate('/profile/history', { method: 'POST', body: JSON.stringify(value) }, 'Execução registrada.')} />,
@@ -122,6 +125,7 @@ export default function App() {
   };
 
   return <div className={busy ? 'loading' : ''}>
+    {preview ? <div className="preview-banner">Prévia local · dados fictícios · alterações não são salvas ao fechar a página</div> : null}
     <Layout profile={profile} route={route} menuOpen={menuOpen} onMenu={setMenuOpen} onNavigate={navigate} onLogout={logout}>{pages[route]}</Layout>
     <Toasts items={toasts} />
   </div>;
