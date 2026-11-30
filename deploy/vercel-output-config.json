@@ -1,0 +1,13 @@
+{
+  "version": 3,
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "https://smartplan-vitor-leppaus.netlify.app/api/$1",
+      "headers": { "Cache-Control": "private, no-store" },
+      "transforms": [{ "type": "request.headers", "op": "set", "target": { "key": "origin" }, "args": "https://smartplan-vitor-leppaus.netlify.app" }]
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}

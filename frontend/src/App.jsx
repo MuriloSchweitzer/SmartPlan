@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import AuthScreen from './components/AuthScreen.jsx';
 import Layout from './components/Layout.jsx';
 import { Toasts } from './components/PageParts.jsx';
-import { addDays, startOfWeek } from './lib/format.js';
+import { addDays, formatMinutes, startOfWeek } from './lib/format.js';
+import { calculateCapacity } from './lib/capacity.js';
 import { previewMutation, previewProfile } from './lib/preview.js';
 import { routeTitles } from './lib/routes.js';
 import Agenda from './pages/Agenda.jsx';
@@ -81,7 +82,14 @@ export default function App() {
   async function mutate(path, options, successMessage) {
     setBusy(true);
     try {
-      const data = preview ? previewMutation(profile, path, options) : await api(path, options);
+      let data = preview ? previewMutation(profile, path, options) : await api(path, options);
+      if (data.token) setToken(data.token);
+      if (!preview && /^\/profile\/(tasks|availability|history)(\/|$)/.test(path)) {
+        try {
+          const planned = await api('/profile/agenda/recalculate', { method: 'POST', body: JSON.stringify({ weekStart: week.toISOString() }) });
+          data = { ...data, ...planned };
+        } catch { toast('Alteração salva. Não foi possível atualizar a agenda; tente recalcular.', true); }
+      }
       if (data.profile) setProfile(data.profile);
       if (successMessage) toast(successMessage);
       return data;
@@ -110,6 +118,16 @@ export default function App() {
     setTaskEditor(undefined);
   }
 
+  async function recalculate() {
+    const data = await mutate('/profile/agenda/recalculate', { method: 'POST', body: JSON.stringify({ weekStart: week.toISOString() }) });
+    const capacity = calculateCapacity(data.profile, week);
+    toast(capacity.deficitMinutes
+      ? `Agenda recalculada. ${formatMinutes(capacity.deficitMinutes)} não cabem; confira as tarefas no aviso de sobrecarga.`
+      : capacity.unplannedMinutes > 0
+        ? 'Agenda recalculada. Ainda há tarefas a planejar; confira a capacidade da semana.'
+        : 'Agenda recalculada. Todas as tarefas da semana foram encaixadas.');
+  }
+
   if (loading) return <div className="boot-screen"><strong>SmartPlan</strong></div>;
   if (!profile) return <><AuthScreen onAuthenticate={authenticate} /><Toasts items={toasts} /></>;
 
@@ -117,11 +135,11 @@ export default function App() {
   const pages = {
     dashboard: <Dashboard {...pageProps} />,
     tasks: <Tasks {...pageProps} editorTask={taskEditor} onCloseEditor={() => setTaskEditor(undefined)} onEdit={openTask} onSave={saveTask} onComplete={(task) => mutate(`/profile/tasks/${task.id}/complete`, { method: 'POST' }, 'Tarefa concluída.')} onCancel={(task) => mutate(`/profile/tasks/${task.id}/cancel`, { method: 'POST' }, 'Tarefa cancelada.')} onDelete={async (task) => { if (!confirm(`Excluir permanentemente "${task.title}" e todo o histórico relacionado?`)) return false; await mutate(`/profile/tasks/${task.id}`, { method: 'DELETE' }, 'Tarefa excluída.'); setTaskEditor(undefined); return true; }} />,
-    agenda: <Agenda profile={profile} week={week} onWeek={(direction) => setWeek((value) => addDays(value, direction * 7))} onSelectWeek={(value) => setWeek(startOfWeek(value))} onEditTask={openTask} onMove={(block, start) => mutate(`/profile/agenda/${block.id}/move`, { method: 'PUT', body: JSON.stringify({ start: start.toISOString() }) }, 'Bloco reagendado manualmente.')} onRecalculate={async () => { const data = await mutate('/profile/agenda/recalculate', { method: 'POST', body: JSON.stringify({ weekStart: week.toISOString() }) }); toast(data.unallocatedCount ? `Agenda recalculada. ${data.unallocatedCount} tarefa(s) ficaram sem espaço.` : 'Agenda recalculada.'); }} />,
+    agenda: <Agenda profile={profile} week={week} onWeek={(direction) => setWeek((value) => addDays(value, direction * 7))} onSelectWeek={(value) => setWeek(startOfWeek(value))} onEditTask={openTask} onMove={(block, start) => mutate(`/profile/agenda/${block.id}/move`, { method: 'PUT', body: JSON.stringify({ start: start.toISOString() }) }, 'Bloco reagendado manualmente.')} onRecalculate={recalculate} />,
     availability: <Availability profile={profile} onAdd={(value) => mutate('/profile/availability', { method: 'POST', body: JSON.stringify(value) }, 'Disponibilidade salva.')} onDelete={(item) => mutate(`/profile/availability/${item.id}`, { method: 'DELETE' }, 'Disponibilidade removida.')} />,
     priorities: <Priorities profile={profile} />,
     history: <History profile={profile} onAdd={(value) => mutate('/profile/history', { method: 'POST', body: JSON.stringify(value) }, 'Execução registrada.')} />,
-    settings: <Settings profile={profile} onProfile={(value) => mutate('/profile', { method: 'PUT', body: JSON.stringify(value) }, 'Alterações salvas.')} onAddCategory={(value) => mutate('/profile/categories', { method: 'POST', body: JSON.stringify(value) }, 'Categoria adicionada.')} onUpdateCategory={(category, value) => mutate(`/profile/categories/${category.id}`, { method: 'PUT', body: JSON.stringify(value) }, 'Categoria atualizada.')} onDeleteCategory={(category) => mutate(`/profile/categories/${category.id}`, { method: 'DELETE' }, 'Categoria removida.')} />,
+    settings: <Settings profile={profile} onPassword={(value) => mutate('/profile/password', { method: 'POST', body: JSON.stringify(value) }, 'Senha alterada.')} onProfile={(value) => mutate('/profile', { method: 'PUT', body: JSON.stringify(value) }, 'Alterações salvas.')} onAddCategory={(value) => mutate('/profile/categories', { method: 'POST', body: JSON.stringify(value) }, 'Categoria adicionada.')} onUpdateCategory={(category, value) => mutate(`/profile/categories/${category.id}`, { method: 'PUT', body: JSON.stringify(value) }, 'Categoria atualizada.')} onDeleteCategory={(category) => mutate(`/profile/categories/${category.id}`, { method: 'DELETE' }, 'Categoria removida.')} />,
   };
 
   return <div className={busy ? 'loading' : ''}>

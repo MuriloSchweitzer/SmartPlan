@@ -12,7 +12,7 @@ export default function Tasks({ profile, editorTask, onNewTask, onCloseEditor, o
     <PageHead title="Minhas tarefas" description="Organize e acompanhe todas as suas atividades."><button className="wpf-button primary" onClick={() => onNewTask(null)}>＋&nbsp; Nova tarefa</button></PageHead>
     <div className="task-card-list">{tasks.length ? tasks.map((task) => <article className="card task-card" key={task.id}>
       <div><h2>{task.title}</h2><p>{categoryFor(task)}</p><div className="task-meta"><span>Prioridade: <strong>{priorityLabel(priority(task))}</strong></span><span>Duração: <b>{formatMinutes(task.duration)}</b></span><span>Prazo: <b>{formatDate(task.deadline, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b></span></div></div>
-      <div className="task-card-actions"><span className="status-pill">{statusLabel[task.status]}</span><div>{!['completed', 'cancelled'].includes(task.status) ? <button className="wpf-button small" onClick={() => onEdit(task)}>Editar</button> : null}<button className="wpf-button danger small" onClick={() => onDelete(task)}>Excluir</button></div></div>
+      <div className="task-card-actions"><span className="status-pill">{statusLabel[task.status]}</span><div>{!['completed', 'cancelled'].includes(task.status) ? <><button className="wpf-button small" onClick={() => onEdit(task)}>Editar</button><button className="wpf-button small" onClick={() => onCancel(task)}>Cancelar</button></> : null}<button className="wpf-button danger small" onClick={() => onDelete(task)}>Excluir</button></div></div>
     </article>) : <div className="card empty-card">Nenhuma tarefa cadastrada.</div>}</div>
   </div>;
 }

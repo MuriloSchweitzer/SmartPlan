@@ -3,7 +3,12 @@
   publish = "frontend/dist"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "24"
+  VITE_API_URL = "/api"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "nft"
 
 [[redirects]]
   from = "/*"

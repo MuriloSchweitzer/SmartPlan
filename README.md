@@ -1,83 +1,68 @@
 # SmartPlan
 
-Versão web completa da Sprint3, mantendo a identidade visual e as regras do aplicativo iniciado por `Sprint3/executar-smartplan.cmd`.
+Sistema de tarefas, prioridades, disponibilidade e agenda semanal.
+
+## Versão web publicada
+
+- Interface: React 19, JavaScript, HTML e CSS, compilada com Vite.
+- Frontend em produção: https://smartplan-beta.vercel.app
+- API de produção: Node.js, Express, `pg`, Zod e função serverless na Netlify.
+- Persistência: PostgreSQL gerenciado, acessado exclusivamente pela API.
+- A Vercel encaminha `/api/*` para a Netlify. A API C# da pasta `backend` é uma alternativa anterior e não é a API usada pelo site publicado.
 
 ## Estrutura
 
-```text
-SmartPlan/
-├── frontend/             React 19 + Vite
-├── backend/              C# + ASP.NET Core 6
-├── database/             PostgreSQL 17
-├── docker-compose.yml    Banco e API em contêineres separados
-└── executar-smartplan.cmd
+```
+frontend/                  interface da versão web atual
+api/                       API Node.js usada em produção
+shared/                    planejamento compartilhado entre interface e API
+netlify/functions/         adaptador serverless da API
+netlify/database/          migração SQL do PostgreSQL
+reference/desktop-csharp/  modelos, serviços e dados da versão acadêmica WPF
+backend/                   implementação alternativa ASP.NET anterior, preservada
 ```
 
-O frontend, o backend e o banco são camadas independentes:
+A referência C# preserva exemplos de abstração, encapsulamento, herança,
+polimorfismo e interfaces da origem acadêmica. Não representa o runtime web atual.
 
-```text
-React ──HTTPS──> ASP.NET Core ──SQL──> PostgreSQL
-```
+## Executar localmente
 
-## Funcionalidades preservadas
+Requisitos: Node.js 24, npm e PostgreSQL local. Não utilize credenciais de produção.
 
-- Cadastro, login, perfil e alteração de senha.
-- Categorias personalizadas.
-- Tarefas fixas e flexíveis com prazo, duração, criticidade e impacto.
-- Prioridade por `0,4 × criticidade + 0,4 × urgência + 0,2 × impacto`.
-- Disponibilidade recorrente e planejamento automático semanal.
-- Movimentação manual dos blocos da agenda com validação de conflitos.
-- Registro de execução e histórico de tempo estimado versus realizado.
-- Dashboard, agenda, prioridades, tarefas, disponibilidade, histórico e configurações.
-- Mesma estrutura visual React já reproduzida a partir da Sprint3.
+1. `npm ci`
+2. Copie `api/.env.example` para `api/.env` e preencha as configurações locais.
+3. Copie `frontend/.env.example` para `frontend/.env`.
+4. Crie o banco PostgreSQL local informado em `DATABASE_URL`.
+5. `npm run db:migrate`
+6. `npm run dev`
 
-## Executar no Windows
+`npm test`, `npm run lint` e `npm run build` verificam regras, código e compilação.
+A prévia `http://localhost:5173/?preview` usa dados fictícios e não persiste no banco.
 
-Com .NET 6 SDK, Node.js 22+ e PostgreSQL disponíveis, execute:
+## Regras atuais
 
-```powershell
-.\executar-smartplan.cmd
-```
+- Criticidade e impacto: Baixo, Médio e Alto, representados por 1, 3 e 5.
+- Valores antigos 2 e 4 permanecem ao editar outros campos; mudar o nível grava um dos três valores atuais.
+- Categoria é a única classificação escolhida no editor. `context` é opcional no contrato e a coluna antiga é preservada por compatibilidade.
+- Prioridade: 40% criticidade, 40% urgência derivada do prazo e 20% impacto.
+- Planejamento e capacidade usam `shared/planning.js`, respeitando prazos, disponibilidade futura, execução acumulada e reservas existentes.
+- Reservas manuais não são duplicadas. Tarefas flexíveis podem ser divididas em blocos a partir de um minuto.
+- Alterações em tarefas, disponibilidade e histórico pelo aplicativo replanejam a semana selecionada. Se o recálculo falhar, a alteração permanece salva e a interface solicita nova tentativa.
+- Troca de senha exige a senha atual e invalida tokens anteriores. O dispositivo que efetuou a troca recebe um token renovado.
 
-Se o Docker estiver instalado, o script inicia o PostgreSQL automaticamente. Caso contrário, ele usa o PostgreSQL local configurado em `backend/.env`.
+## Hospedagem
 
-- Aplicação: `http://localhost:5173`
-- API C#: `http://localhost:8080`
-- Health check: `http://localhost:8080/api/health`
-- PostgreSQL: `localhost:5432`
+Na Netlify: configurar `JWT_SECRET`, `FRONTEND_URL` e a conexão PostgreSQL no ambiente de produção. Não versionar valores secretos. `netlify.toml` compila a interface e inclui a função `api`.
 
-Execução manual:
+Na Vercel: compilar com `VITE_API_URL=/api` e configurar o encaminhamento para a API da Netlify. Configuração de referência em `deploy/vercel-output-config.json`.
 
-```powershell
-docker compose up -d postgres
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
-npm install
-npm run dev
-```
+## Limites conhecidos
 
-## Validar
+- Disponibilidade semanal recorrente, sem feriados ou exceções por data.
+- Alerta cobre a semana selecionada; não garante todo o horizonte futuro.
+- Distribuição por heurística de prioridade, sem garantia de solução ótima global.
+- Dependência de dois provedores e de conexão com a internet.
+- Coluna legada de contexto preservada no banco.
+- Cliente PostgreSQL usa TLS em produção com verificação do certificado desativada. Revisar a cadeia de confiança do provedor antes de habilitar verificação estrita; o ajuste exige validação específica do ambiente.
 
-```powershell
-npm test
-npm run build
-```
-
-## Hospedar
-
-- **Frontend:** publique `frontend/` na Netlify ou Vercel e configure `VITE_API_URL=https://sua-api/api`.
-- **Backend:** publique a imagem de `backend/Dockerfile` em Render, Railway, Azure, AWS ou outro host com suporte a ASP.NET Core/Docker.
-- **Banco:** use PostgreSQL gerenciado e configure `DATABASE_URL` somente no backend.
-
-Variáveis obrigatórias do backend:
-
-```text
-DATABASE_URL=postgresql://usuario:senha@host:5432/banco
-JWT_SECRET=segredo-com-pelo-menos-32-caracteres
-FRONTEND_URL=https://seu-frontend.netlify.app
-ASPNETCORE_URLS=http://0.0.0.0:8080
-```
-
-A API aplica automaticamente `database/migrations/001_initial_schema.sql` ao iniciar. O banco nunca é acessado diretamente pelo React.
-
-Consulte `docs/ARQUITETURA.md` para os detalhes das camadas e regras.
+Equipe: Leandro Barreto, Murilo Schweitzer, Tamiris Binow e Vitor Assis. SI4N, POOII.

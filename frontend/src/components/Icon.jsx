@@ -1,4 +1,8 @@
 const paths = {
+  document: <><path d="M6 3h8l5 5v13H5V3zM13 3v6h6M8 13h7M8 17h7" /></>,
+  list: <><circle cx="4" cy="5" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="19" r="1" /><path d="M9 5h12M9 12h12M9 19h12" /></>,
+  tick: <path d="m4 12 5 5L20 6" />,
+  'task-type': <><path d="m3 13 9-10h8v8L10 21zM12 8h3M15 8V5" /></>,
   home: <path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5H15v-7H9v7H3.5a.5.5 0 0 1-.5-.5z" />,
   check: <><path d="M5 4h14v16H5z" /><path d="M8 9l2 2 5-5M8 15h8" /></>,
   calendar: <><path d="M4 6h16v14H4z" /><path d="M8 3v6M16 3v6M4 10h16" /></>,
